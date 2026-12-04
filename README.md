@@ -62,6 +62,12 @@ flutter pub add onfido_sdk
 
 ### Update your iOS Configuration files
 
+New versions of the `Onfido` iOS pod that this SDK depends on are published to the Onfido spec repo. Add it to the top of `ios/Podfile`, together with the CocoaPods CDN that your other pods still need:
+```ruby
+source 'https://github.com/onfido/onfido-ios-sdk.git'
+source 'https://cdn.cocoapods.org/'
+```
+
 Change `ios/Podfile` to use version 13:
 ```
 platform :ios, '13.0'
@@ -80,6 +86,15 @@ The Flutter SDK uses the device camera. You're required to have the following ke
 ```
 **Note**: All keys will be required for app submission.
 
+#### Moving to the Onfido spec repo
+
+From 2 December 2026, CocoaPods trunk is read-only, so new versions of the `Onfido` iOS pod are only published to the Onfido spec repo. If you already use this SDK:
+
+1. Make sure both `source` lines above are at the top of `ios/Podfile`
+2. Run `pod update Onfido` from the `ios` directory
+
+Versions you have already installed are not affected.
+
 ### NFC capture using Onfido Studio
 
 Recent passports, national identity cards and residence permits contain a chip that can be accessed using Near Field Communication (NFC). The Onfido SDKs provide a set of screens and functionalities to extract this information, verify its authenticity and provide the resulting verification as part of a Document report.
@@ -92,32 +107,41 @@ For more information on how to configure NFC and the list of supported documents
 
 NFC is enabled by default. To disable NFC, include the `nfcOption` parameter with `NFCOptions.Disabled` while configuring the `onfido` [initialization object](#build-a-configuration-object).
 
-For Android, a range of NFC library dependencies are included in the build automatically. In addition to configuring the `nfcOption` parameter, you must remove any libraries from the build process.
+For Android, a range of NFC library dependencies are included in the build automatically. In addition to configuring the `nfcOption` parameter, you can exclude those libraries from your app during the build process to reduce your application's size.
 
-Exclude dependencies required for NFC from your build:
+Add the following block in your project's `android/app/build.gradle` file:
 
-```gradle
-dependencies {
-  implementation 'com.onfido.sdk.capture:onfido-capture-sdk:x.y.z' {
-    exclude group: 'net.sf.scuba', module: 'scuba-sc-android'
-    exclude group: 'org.jmrtd', module: 'jmrtd'
-    exclude group: 'com.madgag.spongycastle', module: 'prov'
-  }
+```groovy
+configurations.all {
+    exclude group: 'org.jmrtd'
+    exclude group: 'net.sf.scuba'
+    exclude group: 'com.madgag.spongycastle'
 }
 ```
 
-If your application already uses the same libraries that the Onfido SDK needs for the NFC feature, you may encounter some dependency conflicts that will impact and could interfere with the NFC capture in our SDK. In such cases, we propose using the dependency resolution strategy below, by adding the following lines to your `build.gradle` file:
+If your application already uses the same libraries that the Onfido SDK needs for the NFC feature, you may encounter some dependency conflicts that will impact and could interfere with the NFC capture in our SDK. In such cases, we propose using the dependency resolution strategy below:
 
-```gradle
-implementation ("com.onfido.sdk:onfido-<variant>:19.1.0"){
-     exclude group: "org.bouncycastle"
- }
- implementation ("the other library that conflicts with Onfido on BouncyCastle") {
-     exclude group: "org.bouncycastle"
- }
- 
- implementation "org.bouncycastle:bcprov-jdk15to18:1.69"
- implementation "org.bouncycastle:bcutil-jdk15to18:1.69"
+```groovy
+dependencies {
+    implementation "org.bouncycastle:bcprov-jdk15to18:1.69"
+    implementation "org.bouncycastle:bcutil-jdk15to18:1.69"
+}
+configurations.all {
+    exclude group: 'org.bouncycastle', module: 'bcprov-jdk18on'
+    exclude group: 'org.bouncycastle', module: 'bcutil-jdk18on'
+}
+```
+
+You can run the following comamnd in the android directory of your project to see the dependency tree (including versions):
+
+```bash
+./gradlew :app:dependencies --configuration debugRuntimeClasspath
+```
+
+For a more targeted output, you can use the following command to see the details of a transitive dependency (e.g. which library pulls it in):
+
+```bash
+./gradlew :app:dependencyInsight --dependency org.bouncycastle --configuration debugRuntimeClasspath
 ```
 
 ## Initializing the SDK
