@@ -33,6 +33,15 @@ flutter pub add onfido_sdk
 ```
 
 ### 2. Update your iOS configuration files
+New versions of the `Onfido` iOS pod that this SDK depends on are published to the Onfido spec repo. Add it to the top of `ios/Podfile`, together with the CocoaPods CDN that your other pods still need:
+
+```ruby
+source 'https://github.com/onfido/onfido-ios-sdk.git'
+source 'https://cdn.cocoapods.org/'
+```
+
+If you already use this SDK, follow [Moving to the Onfido spec repo](README.md#moving-to-the-onfido-spec-repo).
+
 Change `ios/Podfile` to use version 13:
 ```
 platform :ios, '13.0'

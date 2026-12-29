@@ -38,8 +38,8 @@ struct StartStudioBridge: BaseBridge {
                 }
             })
 
-            guard let viewController = getFlutterViewController() else {
-                assertionFailure("There is no viewController to present Onfido flow")
+            guard let viewController = getPresentingViewController() else {
+                result(FlutterError(code: "configuration", message: "There is no viewController to present Onfido flow", details: nil))
                 return
             }
 
